@@ -13,5 +13,8 @@
     "verify": "node scripts/verify-setup.js",
     "send": "node scripts/send-test.js",
     "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@netlify/server": "^0.1.6"
   }
 }

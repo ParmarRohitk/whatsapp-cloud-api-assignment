@@ -55,12 +55,12 @@ const legalPages = Object.freeze({
     <h2>How information is used</h2>
     <p>Information is used to receive and respond to WhatsApp messages, send messages requested by the operator, mark incoming messages as read, and troubleshoot delivery or service errors.</p>
     <h2>Storage and service providers</h2>
-    <p>This application does not maintain user accounts or an application database. Webhook data is processed by the service, and incoming message text and event details may appear in operational logs. Phone numbers are masked in the application's logs, but other message content may be logged. Vercel provides hosting and may retain platform logs under its own policies. Meta processes WhatsApp messages and related data under Meta's terms and privacy policies.</p>
+    <p>This application does not maintain user accounts or an application database. Webhook data is processed by the service, and incoming message text and event details may appear in operational logs. Phone numbers are masked in the application's logs, but other message content may be logged. Hosting providers such as Netlify provide hosting and may retain platform logs under their own policies. Meta processes WhatsApp messages and related data under Meta's terms and privacy policies.</p>
     <p>We do not sell personal information. We do not use these pages to set advertising cookies or run analytics.</p>
     <h2>Security and retention</h2>
     <p>We use reasonable measures appropriate to this small service, including protected server configuration and webhook signature verification. No internet service can guarantee absolute security. Data is retained only as needed for service operation and troubleshooting; hosting-provider log retention is subject to that provider's policies.</p>
     <h2>Your choices and contact</h2>
-    <p>You may stop messaging the WhatsApp number at any time. To ask about information handled by this operator or request its deletion, follow the <a href="/data-deletion">data deletion instructions</a> or email <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>. Meta and Vercel may separately hold data under their own policies; requests about their records must be made to those providers.</p>
+    <p>You may stop messaging the WhatsApp number at any time. To ask about information handled by this operator or request its deletion, follow the <a href="/data-deletion">data deletion instructions</a> or email <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>. Meta and hosting providers such as Netlify may separately hold data under their own policies; requests about their records must be made to those providers.</p>
     <h2>Changes</h2>
     <p>We may update this policy when the service or applicable requirements change. The effective date above identifies the current version.</p>`
   ),
@@ -73,7 +73,7 @@ const legalPages = Object.freeze({
     <p>You must not use the service to send unsolicited or unlawful messages, impersonate another person, harass or harm anyone, bypass platform safeguards, or interfere with the service. You are responsible for the content and recipients of messages sent using credentials or API access under your control.</p>
     <h2>Credentials and availability</h2>
     <p>Keep access tokens, API keys, and other credentials confidential. You are responsible for activity performed with your credentials and should notify the operator if you believe they have been exposed.</p>
-    <p>The service is provided on an as-available basis. WhatsApp message delivery, platform availability, and third-party services are controlled in part by Meta, Vercel, and other providers; we do not guarantee uninterrupted operation or delivery.</p>
+    <p>The service is provided on an as-available basis. WhatsApp message delivery, platform availability, and third-party services are controlled in part by Meta, hosting providers such as Netlify, and other infrastructure providers; we do not guarantee uninterrupted operation or delivery.</p>
     <h2>Disclaimers and liability</h2>
     <p>To the extent permitted by applicable law, the service is provided without warranties beyond those that cannot legally be excluded. Nothing in these terms limits liability or consumer rights that cannot be limited under applicable law.</p>
     <h2>Suspension and changes</h2>
