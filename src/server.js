@@ -1,0 +1,189 @@
+'use strict';
+
+const http = require('node:http');
+const { verifySignature, safeEqual } = require('./signature');
+
+const MAX_BODY_BYTES = 1_000_000;
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        reject(Object.assign(new Error('Payload too large'), { status: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+function send(res, status, body, headers = {}) {
+  const isJson = typeof body === 'object';
+  res.writeHead(status, {
+    'Content-Type': isJson ? 'application/json' : 'text/plain',
+    ...headers,
+  });
+  res.end(isJson ? JSON.stringify(body) : body);
+}
+
+/** Mask phone numbers in logs: 919876543210 -> ********3210 */
+function mask(number = '') {
+  return number.length > 4 ? '*'.repeat(number.length - 4) + number.slice(-4) : number;
+}
+
+/**
+ * Handle the events inside a verified webhook payload:
+ *  - incoming user messages  -> log, mark as read, optionally auto-reply
+ *  - status updates          -> sent / delivered / read / failed for messages we sent
+ */
+async function handleWebhookPayload(payload, { wa, config, logger }) {
+  if (payload.object !== 'whatsapp_business_account') return;
+
+  for (const entry of payload.entry || []) {
+    for (const change of entry.changes || []) {
+      const value = change.value || {};
+
+      for (const msg of value.messages || []) {
+        const text = msg.type === 'text' ? msg.text?.body : `[${msg.type}]`;
+        logger.log(`[incoming] from=${mask(msg.from)} id=${msg.id} type=${msg.type} body=${JSON.stringify(text)}`);
+
+        try {
+          await wa.markAsRead(msg.id);
+          if (config.autoReply && msg.type === 'text') {
+            const reply = await wa.sendText(msg.from, `You said: ${msg.text.body}`);
+            logger.log(`[auto-reply] sent id=${reply.messages?.[0]?.id}`);
+          }
+        } catch (err) {
+          logger.error(`[incoming] handler error: ${err.message}`);
+        }
+      }
+
+      for (const status of value.statuses || []) {
+        const failure = status.errors?.[0];
+        logger.log(
+          `[status] id=${status.id} status=${status.status} to=${mask(status.recipient_id)}` +
+            (failure ? ` error=${failure.code}:${failure.title}` : '')
+        );
+      }
+    }
+  }
+}
+
+/**
+ * Create the HTTP server.
+ *
+ * Routes:
+ *   GET  /health   -> liveness probe
+ *   GET  /webhook  -> Meta's one-time verification handshake
+ *   POST /webhook  -> incoming messages + delivery statuses (signature verified)
+ *   POST /send     -> send a text message (requires x-api-key)
+ */
+function createServer({ config, wa, logger = console }) {
+  const pending = new Set(); // in-flight async webhook work, awaited by tests
+
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+
+    try {
+      if (req.method === 'GET' && url.pathname === '/health') {
+        return send(res, 200, { status: 'ok' });
+      }
+
+      // --- Webhook verification handshake -------------------------------------------------
+      if (req.method === 'GET' && url.pathname === '/webhook') {
+        const mode = url.searchParams.get('hub.mode');
+        const token = url.searchParams.get('hub.verify_token') || '';
+        const challenge = url.searchParams.get('hub.challenge');
+
+        if (mode === 'subscribe' && challenge && safeEqual(token, config.verifyToken)) {
+          logger.log('[webhook] verification succeeded');
+          return send(res, 200, challenge);
+        }
+        logger.warn('[webhook] verification failed');
+        return send(res, 403, 'Forbidden');
+      }
+
+      // --- Incoming events ----------------------------------------------------------------
+      if (req.method === 'POST' && url.pathname === '/webhook') {
+        const raw = await readBody(req);
+
+        if (!verifySignature(raw, req.headers['x-hub-signature-256'], config.appSecret)) {
+          logger.warn('[webhook] rejected: invalid signature');
+          return send(res, 401, 'Invalid signature');
+        }
+
+        let payload;
+        try {
+          payload = JSON.parse(raw.toString('utf8'));
+        } catch {
+          return send(res, 400, 'Invalid JSON');
+        }
+
+        // Acknowledge immediately: Meta retries if it does not get a 200 quickly.
+        send(res, 200, 'EVENT_RECEIVED');
+
+        const job = handleWebhookPayload(payload, { wa, config, logger })
+          .catch((err) => logger.error(`[webhook] processing error: ${err.message}`))
+          .finally(() => pending.delete(job));
+        pending.add(job);
+        return;
+      }
+
+      // --- Outbound test endpoint ---------------------------------------------------------
+      if (req.method === 'POST' && url.pathname === '/send') {
+        if (!config.internalApiKey) {
+          return send(res, 503, { error: '/send is disabled: set INTERNAL_API_KEY' });
+        }
+        if (!safeEqual(req.headers['x-api-key'] || '', config.internalApiKey)) {
+          return send(res, 401, { error: 'Unauthorized' });
+        }
+
+        const raw = await readBody(req);
+        let body;
+        try {
+          body = JSON.parse(raw.toString('utf8'));
+        } catch {
+          return send(res, 400, { error: 'Invalid JSON' });
+        }
+
+        const { to, text, template } = body;
+        if (!to || !/^\d{8,15}$/.test(String(to))) {
+          return send(res, 400, { error: '"to" must be digits only in international format, e.g. 919876543210' });
+        }
+        if (!text && !template) {
+          return send(res, 400, { error: 'Provide "text" or "template"' });
+        }
+
+        try {
+          const result = template
+            ? await wa.sendTemplate(String(to), template)
+            : await wa.sendText(String(to), String(text));
+          logger.log(`[send] to=${mask(String(to))} id=${result.messages?.[0]?.id}`);
+          return send(res, 200, result);
+        } catch (err) {
+          logger.error(`[send] failed: ${err.message}`);
+          return send(res, err.status && err.status < 500 ? 400 : 502, {
+            error: err.message,
+            details: err.apiError,
+          });
+        }
+      }
+
+      return send(res, 404, { error: 'Not found' });
+    } catch (err) {
+      logger.error(`[server] ${err.message}`);
+      return send(res, err.status || 500, { error: err.status === 413 ? err.message : 'Internal error' });
+    }
+  });
+
+  server.idle = () => Promise.all([...pending]);
+  return server;
+}
+
+module.exports = { createServer, handleWebhookPayload, mask };
