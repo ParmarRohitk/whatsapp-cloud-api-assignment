@@ -18,8 +18,17 @@ It can **send** WhatsApp messages and **receive** incoming messages and delivery
 ## Project structure
 
 ```
+api/
+  index.js              Root endpoint
+  health.js             Health endpoint
+  webhook.js            Meta webhook endpoint
+  send.js               Authenticated send endpoint
+  privacy-policy.js     Privacy policy page
+  terms-of-service.js   Terms of service page
+  data-deletion.js      Data deletion instructions
 src/
   config.js       Loads/validates env vars
+  vercel-handler.js Vercel function adapter
   whatsapp.js     Graph API client: sendText, sendTemplate, markAsRead, getPhoneNumber
   signature.js    X-Hub-Signature-256 (HMAC-SHA256) verification
   server.js       HTTP server: health, webhook, messaging, and legal pages
@@ -71,9 +80,9 @@ Import the repository into Vercel and add `WHATSAPP_ACCESS_TOKEN`,
 **Project Settings > Environment Variables**. Add `INTERNAL_API_KEY` if you
 want to enable `POST /send`. Redeploy after saving the variables.
 
-The Vercel function routes `/`, `/health`, `/webhook`, `/send`,
+The Vercel functions route `/`, `/health`, `/webhook`, `/send`,
 `/privacy-policy`, `/terms-of-service`, and `/data-deletion` through
-`api/index.js`. Set Meta's Privacy Policy URL to
+dedicated handlers in `api/`. Set Meta's Privacy Policy URL to
 `https://<your-domain>/privacy-policy`, Terms of Service URL to
 `https://<your-domain>/terms-of-service`, and User Data Deletion URL to
 `https://<your-domain>/data-deletion`. Set Meta's webhook callback URL to the exact URL

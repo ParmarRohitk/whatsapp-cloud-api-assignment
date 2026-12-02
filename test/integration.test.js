@@ -118,58 +118,90 @@ test('config: fails fast when required secrets are missing', () => {
   assert.throws(() => loadConfig({}), /WHATSAPP_ACCESS_TOKEN/);
 });
 
-test('Vercel function: preserves rewritten paths and webhook query parameters', async () => {
+test('Vercel functions: route endpoints and preserve webhook query parameters', async () => {
   const keys = {
     WHATSAPP_ACCESS_TOKEN: 'test-token',
     WHATSAPP_PHONE_NUMBER_ID: '1234567890',
     WEBHOOK_VERIFY_TOKEN: 'verify-me',
     APP_SECRET: 'app-secret',
+    INTERNAL_API_KEY: '',
   };
   const previous = Object.fromEntries(Object.keys(keys).map((key) => [key, process.env[key]]));
   Object.assign(process.env, keys);
 
-  const handler = require('../api/index');
-  const app = http.createServer(handler);
-  const url = await listen(app);
   try {
-    const root = await fetch(`${url}/api/index?__vercel_path=%2F`);
-    assert.equal(root.status, 200);
-    assert.deepEqual(await root.json(), {
-      name: 'WhatsApp Cloud API backend',
-      endpoints: [
-        '/health',
-        '/webhook',
-        '/send',
-        '/privacy-policy',
-        '/terms-of-service',
-        '/data-deletion',
-      ],
-    });
+    const cases = [
+      {
+        functionPath: '../api/index',
+        request: '/',
+        verify: async (res) => {
+          assert.equal(res.status, 200);
+          assert.deepEqual(await res.json(), {
+            name: 'WhatsApp Cloud API backend',
+            endpoints: [
+              '/health',
+              '/webhook',
+              '/send',
+              '/privacy-policy',
+              '/terms-of-service',
+              '/data-deletion',
+            ],
+          });
+        },
+      },
+      {
+        functionPath: '../api/health',
+        request: '/',
+        verify: async (res) => {
+          assert.equal(res.status, 200);
+          assert.deepEqual(await res.json(), { status: 'ok' });
+        },
+      },
+      {
+        functionPath: '../api/webhook',
+        request: '/?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=123',
+        verify: async (res) => {
+          assert.equal(res.status, 200);
+          assert.equal(await res.text(), '123');
+        },
+      },
+      {
+        functionPath: '../api/send',
+        method: 'POST',
+        request: '/',
+        verify: async (res) => {
+          assert.equal(res.status, 503);
+          assert.match(await res.text(), /INTERNAL_API_KEY/);
+        },
+      },
+      ...[
+        ['../api/privacy-policy', 'Privacy Policy'],
+        ['../api/terms-of-service', 'Terms of Service'],
+        ['../api/data-deletion', 'User Data Deletion'],
+      ].map(([functionPath, title]) => ({
+        functionPath,
+        request: '/',
+        verify: async (res) => {
+          assert.equal(res.status, 200);
+          assert.match(res.headers.get('content-type'), /text\/html/);
+          assert.match(await res.text(), new RegExp(`<h1>${title}</h1>`));
+        },
+      })),
+    ];
 
-    const health = await fetch(`${url}/api/index?__vercel_path=%2Fhealth`);
-    assert.equal(health.status, 200);
-    assert.deepEqual(await health.json(), { status: 'ok' });
-
-    const webhook = await fetch(
-      `${url}/api/index?__vercel_path=%2Fwebhook&hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=123`
-    );
-    assert.equal(webhook.status, 200);
-    assert.equal(await webhook.text(), '123');
-
-    for (const [path, title] of [
-      ['/privacy-policy', 'Privacy Policy'],
-      ['/terms-of-service', 'Terms of Service'],
-      ['/data-deletion', 'User Data Deletion'],
-    ]) {
-      const legal = await fetch(
-        `${url}/api/index?__vercel_path=${encodeURIComponent(path)}`
-      );
-      assert.equal(legal.status, 200);
-      assert.match(legal.headers.get('content-type'), /text\/html/);
-      assert.match(await legal.text(), new RegExp(`<h1>${title}</h1>`));
+    for (const route of cases) {
+      const app = http.createServer(require(route.functionPath));
+      const url = await listen(app);
+      try {
+        const res = await fetch(`${url}${route.request}`, {
+          method: route.method || 'GET',
+        });
+        await route.verify(res);
+      } finally {
+        await new Promise((resolve) => app.close(resolve));
+      }
     }
   } finally {
-    await new Promise((resolve) => app.close(resolve));
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
@@ -274,6 +306,11 @@ test('POST /webhook: status updates are accepted without triggering outbound cal
 test('POST /send: requires the API key, validates input, and returns Meta response', async () => {
   const t = await setup();
   try {
+    const wrongMethod = await fetch(`${t.url}/send`);
+    assert.equal(wrongMethod.status, 405);
+    assert.equal(wrongMethod.headers.get('allow'), 'POST');
+    assert.match((await wrongMethod.json()).message, /POST \/send/);
+
     const noKey = await fetch(`${t.url}/send`, { method: 'POST', body: '{}' });
     assert.equal(noKey.status, 401);
 

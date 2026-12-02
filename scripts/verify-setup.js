@@ -20,5 +20,5 @@ wa.getPhoneNumber()
   })
   .catch((err) => {
     console.error(`FAILED - ${err.message}`);
-    process.exit(1);
+    process.exitCode = 1;
   });

@@ -2,31 +2,31 @@
   "rewrites": [
     {
       "source": "/",
-      "destination": "/api/index?__vercel_path=/"
+      "destination": "/api/index"
     },
     {
       "source": "/health",
-      "destination": "/api/index?__vercel_path=/health"
+      "destination": "/api/health"
     },
     {
       "source": "/webhook",
-      "destination": "/api/index?__vercel_path=/webhook"
+      "destination": "/api/webhook"
     },
     {
       "source": "/send",
-      "destination": "/api/index?__vercel_path=/send"
+      "destination": "/api/send"
     },
     {
       "source": "/privacy-policy",
-      "destination": "/api/index?__vercel_path=/privacy-policy"
+      "destination": "/api/privacy-policy"
     },
     {
       "source": "/terms-of-service",
-      "destination": "/api/index?__vercel_path=/terms-of-service"
+      "destination": "/api/terms-of-service"
     },
     {
       "source": "/data-deletion",
-      "destination": "/api/index?__vercel_path=/data-deletion"
+      "destination": "/api/data-deletion"
     }
   ]
 }

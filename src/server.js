@@ -157,6 +157,15 @@ function createRequestHandler({ config, wa, logger = console }) {
       }
 
       // --- Outbound test endpoint ---------------------------------------------------------
+      if (req.method === 'GET' && url.pathname === '/send') {
+        return send(
+          res,
+          405,
+          { error: 'Method not allowed', message: 'Use POST /send with JSON and the x-api-key header.' },
+          { Allow: 'POST' }
+        );
+      }
+
       if (req.method === 'POST' && url.pathname === '/send') {
         if (!config.internalApiKey) {
           return send(res, 503, { error: '/send is disabled: set INTERNAL_API_KEY' });
