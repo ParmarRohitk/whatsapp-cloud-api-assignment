@@ -33,14 +33,14 @@ function loadConfig(env = process.env) {
   }
 
   return {
-    accessToken: env.WHATSAPP_ACCESS_TOKEN,
-    phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID,
-    verifyToken: env.WEBHOOK_VERIFY_TOKEN,
-    appSecret: env.APP_SECRET,
+    accessToken: String(env.WHATSAPP_ACCESS_TOKEN || '').trim(),
+    phoneNumberId: String(env.WHATSAPP_PHONE_NUMBER_ID || '').trim(),
+    verifyToken: String(env.WEBHOOK_VERIFY_TOKEN || '').trim(),
+    appSecret: String(env.APP_SECRET || '').trim(),
     // Optional: protects POST /send. If unset, /send is disabled.
-    internalApiKey: env.INTERNAL_API_KEY || '',
-    apiVersion: env.GRAPH_API_VERSION || 'v23.0',
-    baseUrl: env.GRAPH_API_BASE || 'https://graph.facebook.com',
+    internalApiKey: String(env.INTERNAL_API_KEY || '').trim(),
+    apiVersion: String(env.GRAPH_API_VERSION || 'v23.0').trim(),
+    baseUrl: String(env.GRAPH_API_BASE || 'https://graph.facebook.com').trim(),
     port: Number(env.PORT) || 3000,
     autoReply: String(env.AUTO_REPLY || 'true').toLowerCase() === 'true',
   };
