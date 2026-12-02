@@ -15,6 +15,18 @@
     {
       "source": "/send",
       "destination": "/api/index?__vercel_path=/send"
+    },
+    {
+      "source": "/privacy-policy",
+      "destination": "/api/index?__vercel_path=/privacy-policy"
+    },
+    {
+      "source": "/terms-of-service",
+      "destination": "/api/index?__vercel_path=/terms-of-service"
+    },
+    {
+      "source": "/data-deletion",
+      "destination": "/api/index?__vercel_path=/data-deletion"
     }
   ]
 }

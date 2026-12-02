@@ -22,13 +22,14 @@ src/
   config.js       Loads/validates env vars
   whatsapp.js     Graph API client: sendText, sendTemplate, markAsRead, getPhoneNumber
   signature.js    X-Hub-Signature-256 (HMAC-SHA256) verification
-  server.js       HTTP server: /health, /webhook (GET+POST), /send
+  server.js       HTTP server: health, webhook, messaging, and legal pages
+  legal-pages.js  Public privacy, terms, and data deletion pages
   index.js        Entry point
 scripts/
   verify-setup.js Checks token + phone number ID against the Graph API
   send-test.js    Sends a real test message and prints Meta's response
 test/
-  integration.test.js  10 tests against a mock Graph API
+  integration.test.js  Tests against a mock Graph API and the Vercel handler
 ```
 
 ## Part 1: Meta setup (one time)
@@ -70,8 +71,12 @@ Import the repository into Vercel and add `WHATSAPP_ACCESS_TOKEN`,
 **Project Settings > Environment Variables**. Add `INTERNAL_API_KEY` if you
 want to enable `POST /send`. Redeploy after saving the variables.
 
-The Vercel function routes `/`, `/health`, `/webhook`, and `/send` through
-`api/index.js`. Set Meta's callback URL to the exact URL
+The Vercel function routes `/`, `/health`, `/webhook`, `/send`,
+`/privacy-policy`, `/terms-of-service`, and `/data-deletion` through
+`api/index.js`. Set Meta's Privacy Policy URL to
+`https://<your-domain>/privacy-policy`, Terms of Service URL to
+`https://<your-domain>/terms-of-service`, and User Data Deletion URL to
+`https://<your-domain>/data-deletion`. Set Meta's webhook callback URL to the exact URL
 `https://<your-domain>/webhook` (not the site root), and make sure its verify
 token exactly matches `WEBHOOK_VERIFY_TOKEN` in Vercel. The root page and
 `/health` can be used to confirm that the deployment is responding.

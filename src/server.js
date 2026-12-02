@@ -2,6 +2,7 @@
 
 const http = require('node:http');
 const { verifySignature, safeEqual } = require('./signature');
+const { legalPages } = require('./legal-pages');
 
 const MAX_BODY_BYTES = 1_000_000;
 
@@ -94,12 +95,25 @@ function createRequestHandler({ config, wa, logger = console }) {
       if (req.method === 'GET' && url.pathname === '/') {
         return send(res, 200, {
           name: 'WhatsApp Cloud API backend',
-          endpoints: ['/health', '/webhook', '/send'],
+          endpoints: [
+            '/health',
+            '/webhook',
+            '/send',
+            '/privacy-policy',
+            '/terms-of-service',
+            '/data-deletion',
+          ],
         });
       }
 
       if (req.method === 'GET' && url.pathname === '/health') {
         return send(res, 200, { status: 'ok' });
+      }
+
+      if (req.method === 'GET' && legalPages[url.pathname]) {
+        return send(res, 200, legalPages[url.pathname], {
+          'Content-Type': 'text/html; charset=utf-8',
+        });
       }
 
       // --- Webhook verification handshake -------------------------------------------------

@@ -136,7 +136,14 @@ test('Vercel function: preserves rewritten paths and webhook query parameters', 
     assert.equal(root.status, 200);
     assert.deepEqual(await root.json(), {
       name: 'WhatsApp Cloud API backend',
-      endpoints: ['/health', '/webhook', '/send'],
+      endpoints: [
+        '/health',
+        '/webhook',
+        '/send',
+        '/privacy-policy',
+        '/terms-of-service',
+        '/data-deletion',
+      ],
     });
 
     const health = await fetch(`${url}/api/index?__vercel_path=%2Fhealth`);
@@ -148,6 +155,19 @@ test('Vercel function: preserves rewritten paths and webhook query parameters', 
     );
     assert.equal(webhook.status, 200);
     assert.equal(await webhook.text(), '123');
+
+    for (const [path, title] of [
+      ['/privacy-policy', 'Privacy Policy'],
+      ['/terms-of-service', 'Terms of Service'],
+      ['/data-deletion', 'User Data Deletion'],
+    ]) {
+      const legal = await fetch(
+        `${url}/api/index?__vercel_path=${encodeURIComponent(path)}`
+      );
+      assert.equal(legal.status, 200);
+      assert.match(legal.headers.get('content-type'), /text\/html/);
+      assert.match(await legal.text(), new RegExp(`<h1>${title}</h1>`));
+    }
   } finally {
     await new Promise((resolve) => app.close(resolve));
     for (const [key, value] of Object.entries(previous)) {
