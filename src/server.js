@@ -84,13 +84,20 @@ async function handleWebhookPayload(payload, { wa, config, logger }) {
  *   POST /webhook  -> incoming messages + delivery statuses (signature verified)
  *   POST /send     -> send a text message (requires x-api-key)
  */
-function createServer({ config, wa, logger = console }) {
+function createRequestHandler({ config, wa, logger = console }) {
   const pending = new Set(); // in-flight async webhook work, awaited by tests
 
-  const server = http.createServer(async (req, res) => {
+  const handler = async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
 
     try {
+      if (req.method === 'GET' && url.pathname === '/') {
+        return send(res, 200, {
+          name: 'WhatsApp Cloud API backend',
+          endpoints: ['/health', '/webhook', '/send'],
+        });
+      }
+
       if (req.method === 'GET' && url.pathname === '/health') {
         return send(res, 200, { status: 'ok' });
       }
@@ -180,10 +187,17 @@ function createServer({ config, wa, logger = console }) {
       logger.error(`[server] ${err.message}`);
       return send(res, err.status || 500, { error: err.status === 413 ? err.message : 'Internal error' });
     }
-  });
+  };
 
-  server.idle = () => Promise.all([...pending]);
+  handler.idle = () => Promise.all([...pending]);
+  return handler;
+}
+
+function createServer(options) {
+  const handler = createRequestHandler(options);
+  const server = http.createServer(handler);
+  server.idle = handler.idle;
   return server;
 }
 
-module.exports = { createServer, handleWebhookPayload, mask };
+module.exports = { createServer, createRequestHandler, handleWebhookPayload, mask };

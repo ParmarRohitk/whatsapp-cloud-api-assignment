@@ -63,6 +63,18 @@ npm start                   # starts the server on :3000
 | `GRAPH_API_VERSION` | no | Default `v23.0`; check Meta's changelog for the current version |
 | `PORT` | no | Default `3000` |
 
+## Deploy to Vercel
+
+Import the repository into Vercel and add `WHATSAPP_ACCESS_TOKEN`,
+`WHATSAPP_PHONE_NUMBER_ID`, `WEBHOOK_VERIFY_TOKEN`, and `APP_SECRET` under
+**Project Settings > Environment Variables**. Add `INTERNAL_API_KEY` if you
+want to enable `POST /send`. Redeploy after saving the variables.
+
+The Vercel function routes `/`, `/health`, `/webhook`, and `/send` through
+`api/index.js`. Use `https://<your-domain>/webhook` as the callback URL in
+Meta's webhook settings. The root page and `/health` can be used to confirm
+that the deployment is responding.
+
 ## Part 3: Expose the webhook and register it with Meta
 
 ```bash

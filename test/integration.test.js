@@ -118,6 +118,35 @@ test('config: fails fast when required secrets are missing', () => {
   assert.throws(() => loadConfig({}), /WHATSAPP_ACCESS_TOKEN/);
 });
 
+test('Vercel function: serves the root route', async () => {
+  const keys = {
+    WHATSAPP_ACCESS_TOKEN: 'test-token',
+    WHATSAPP_PHONE_NUMBER_ID: '1234567890',
+    WEBHOOK_VERIFY_TOKEN: 'verify-me',
+    APP_SECRET: 'app-secret',
+  };
+  const previous = Object.fromEntries(Object.keys(keys).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, keys);
+
+  const handler = require('../api/index');
+  const app = http.createServer(handler);
+  const url = await listen(app);
+  try {
+    const res = await fetch(url);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {
+      name: 'WhatsApp Cloud API backend',
+      endpoints: ['/health', '/webhook', '/send'],
+    });
+  } finally {
+    await new Promise((resolve) => app.close(resolve));
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 test('GET /webhook: returns the challenge only for the correct verify token', async () => {
   const t = await setup();
   try {
