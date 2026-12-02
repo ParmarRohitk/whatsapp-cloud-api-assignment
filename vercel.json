@@ -1,8 +1,20 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/api/index"
+      "source": "/",
+      "destination": "/api/index?__vercel_path=/"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/index?__vercel_path=/health"
+    },
+    {
+      "source": "/webhook",
+      "destination": "/api/index?__vercel_path=/webhook"
+    },
+    {
+      "source": "/send",
+      "destination": "/api/index?__vercel_path=/send"
     }
   ]
 }

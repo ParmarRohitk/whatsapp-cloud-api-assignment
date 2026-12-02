@@ -8,6 +8,13 @@ let handler;
 
 module.exports = (req, res) => {
   try {
+    const requestUrl = new URL(req.url, 'http://localhost');
+    const originalPath = requestUrl.searchParams.get('__vercel_path');
+    if (originalPath !== null) {
+      requestUrl.searchParams.delete('__vercel_path');
+      req.url = `${originalPath.startsWith('/') ? originalPath : `/${originalPath}`}${requestUrl.search}`;
+    }
+
     if (!handler) {
       const config = loadConfig();
       const wa = new WhatsAppClient(config);

@@ -71,9 +71,10 @@ Import the repository into Vercel and add `WHATSAPP_ACCESS_TOKEN`,
 want to enable `POST /send`. Redeploy after saving the variables.
 
 The Vercel function routes `/`, `/health`, `/webhook`, and `/send` through
-`api/index.js`. Use `https://<your-domain>/webhook` as the callback URL in
-Meta's webhook settings. The root page and `/health` can be used to confirm
-that the deployment is responding.
+`api/index.js`. Set Meta's callback URL to the exact URL
+`https://<your-domain>/webhook` (not the site root), and make sure its verify
+token exactly matches `WEBHOOK_VERIFY_TOKEN` in Vercel. The root page and
+`/health` can be used to confirm that the deployment is responding.
 
 ## Part 3: Expose the webhook and register it with Meta
 

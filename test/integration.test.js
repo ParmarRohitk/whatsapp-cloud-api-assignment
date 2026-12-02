@@ -118,7 +118,7 @@ test('config: fails fast when required secrets are missing', () => {
   assert.throws(() => loadConfig({}), /WHATSAPP_ACCESS_TOKEN/);
 });
 
-test('Vercel function: serves the root route', async () => {
+test('Vercel function: preserves rewritten paths and webhook query parameters', async () => {
   const keys = {
     WHATSAPP_ACCESS_TOKEN: 'test-token',
     WHATSAPP_PHONE_NUMBER_ID: '1234567890',
@@ -132,12 +132,22 @@ test('Vercel function: serves the root route', async () => {
   const app = http.createServer(handler);
   const url = await listen(app);
   try {
-    const res = await fetch(url);
-    assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), {
+    const root = await fetch(`${url}/api/index?__vercel_path=%2F`);
+    assert.equal(root.status, 200);
+    assert.deepEqual(await root.json(), {
       name: 'WhatsApp Cloud API backend',
       endpoints: ['/health', '/webhook', '/send'],
     });
+
+    const health = await fetch(`${url}/api/index?__vercel_path=%2Fhealth`);
+    assert.equal(health.status, 200);
+    assert.deepEqual(await health.json(), { status: 'ok' });
+
+    const webhook = await fetch(
+      `${url}/api/index?__vercel_path=%2Fwebhook&hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=123`
+    );
+    assert.equal(webhook.status, 200);
+    assert.equal(await webhook.text(), '123');
   } finally {
     await new Promise((resolve) => app.close(resolve));
     for (const [key, value] of Object.entries(previous)) {
