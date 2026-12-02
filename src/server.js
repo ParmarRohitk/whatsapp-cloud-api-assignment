@@ -56,7 +56,7 @@ async function handleWebhookPayload(payload, { wa, config, logger }) {
 
         try {
           await wa.markAsRead(msg.id);
-          if (config.autoReply && msg.type === 'text') {
+          if (config.autoReply && msg.type === 'text' && msg.text?.body) {
             const reply = await wa.sendText(msg.from, `You said: ${msg.text.body}`);
             logger.log(`[auto-reply] sent id=${reply.messages?.[0]?.id}`);
           }
@@ -88,7 +88,7 @@ async function handleWebhookPayload(payload, { wa, config, logger }) {
 function createRequestHandler({ config, wa, logger = console }) {
   const pending = new Set(); // in-flight async webhook work, awaited by tests
 
-  const handler = async (req, res) => {
+  const handler = async (req, res, reqOptions = {}) => {
     const url = new URL(req.url, 'http://localhost');
 
     try {
@@ -153,6 +153,15 @@ function createRequestHandler({ config, wa, logger = console }) {
           .catch((err) => logger.error(`[webhook] processing error: ${err.message}`))
           .finally(() => pending.delete(job));
         pending.add(job);
+
+        const ctx = reqOptions?.context;
+        if (ctx?.waitUntil) {
+          try {
+            ctx.waitUntil(job);
+          } catch (e) {
+            logger.error(`[webhook] waitUntil error: ${e.message}`);
+          }
+        }
         return;
       }
 
@@ -191,9 +200,21 @@ function createRequestHandler({ config, wa, logger = console }) {
         }
 
         try {
-          const result = template
-            ? await wa.sendTemplate(String(to), template)
-            : await wa.sendText(String(to), String(text));
+          let result;
+          if (template) {
+            if (typeof template === 'object') {
+              result = await wa.sendTemplate(
+                String(to),
+                template.name || 'hello_world',
+                template.language?.code || template.languageCode || 'en_US',
+                template.components
+              );
+            } else {
+              result = await wa.sendTemplate(String(to), String(template));
+            }
+          } else {
+            result = await wa.sendText(String(to), String(text));
+          }
           logger.log(`[send] to=${mask(String(to))} id=${result.messages?.[0]?.id}`);
           return send(res, 200, result);
         } catch (err) {

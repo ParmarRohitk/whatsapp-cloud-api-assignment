@@ -73,6 +73,31 @@ npm start                   # starts the server on :3000
 | `GRAPH_API_VERSION` | no | Default `v23.0`; check Meta's changelog for the current version |
 | `PORT` | no | Default `3000` |
 
+## Deploy to Netlify
+
+The repository includes a ready-to-use Netlify Server configuration (`netlify/server/index.mjs` and `netlify.toml`).
+
+1. Set the required environment variables in Netlify:
+   - `WHATSAPP_ACCESS_TOKEN`
+   - `WHATSAPP_PHONE_NUMBER_ID`
+   - `APP_SECRET`
+   - `WEBHOOK_VERIFY_TOKEN`
+   - `INTERNAL_API_KEY` (optional, enables `POST /send`)
+   - `AUTO_REPLY` (`true` by default)
+2. Ensure the site's project visibility is set to **Public** so Meta's servers can reach the webhook endpoints.
+3. Once deployed, Netlify serves:
+   - `GET /` — API overview and endpoint directory
+   - `GET /health` — Health check endpoint (`{"status":"ok"}`)
+   - `GET /webhook` and `POST /webhook` — Meta verification handshake and event processing
+   - `POST /send` — Outbound message endpoint (text or template)
+   - `GET /privacy-policy`, `GET /terms-of-service`, `GET /data-deletion` — Public compliance pages
+4. In Meta App Dashboard:
+   - **Callback URL**: `https://<your-domain>.netlify.app/webhook`
+   - **Verify token**: matches `WEBHOOK_VERIFY_TOKEN`
+   - **Privacy policy URL**: `https://<your-domain>.netlify.app/privacy-policy`
+   - **Terms of service URL**: `https://<your-domain>.netlify.app/terms-of-service`
+   - **User data deletion URL**: `https://<your-domain>.netlify.app/data-deletion`
+
 ## Deploy to Vercel
 
 Import the repository into Vercel and add `WHATSAPP_ACCESS_TOKEN`,

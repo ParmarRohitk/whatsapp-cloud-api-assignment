@@ -353,6 +353,79 @@ test('POST /send: template messages use the hello_world payload shape', async ()
   }
 });
 
+test('POST /send: supports template as an object with components and custom language', async () => {
+  const t = await setup();
+  try {
+    const res = await fetch(`${t.url}/send`, {
+      method: 'POST',
+      headers: { 'x-api-key': 'internal-key' },
+      body: JSON.stringify({
+        to: '919876543210',
+        template: {
+          name: 'shipping_update',
+          language: { code: 'en' },
+          components: [{ type: 'body', parameters: [{ type: 'text', text: '12345' }] }],
+        },
+      }),
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(t.graph.calls.at(-1).body.template, {
+      name: 'shipping_update',
+      language: { code: 'en' },
+      components: [{ type: 'body', parameters: [{ type: 'text', text: '12345' }] }],
+    });
+  } finally {
+    await t.close();
+  }
+});
+
+test('Netlify server: handles root, health, webhook verification, and legal routes', async () => {
+  const keys = {
+    WHATSAPP_ACCESS_TOKEN: 'test-token',
+    WHATSAPP_PHONE_NUMBER_ID: '1234567890',
+    WEBHOOK_VERIFY_TOKEN: 'verify-me',
+    APP_SECRET: 'app-secret',
+  };
+  const previous = Object.fromEntries(Object.keys(keys).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, keys);
+
+  const { default: server } = await import('../netlify/server/index.mjs');
+  const url = await listen(server);
+  try {
+    const root = await fetch(`${url}/`);
+    assert.equal(root.status, 200);
+    assert.deepEqual(await root.json(), {
+      name: 'WhatsApp Cloud API backend',
+      endpoints: [
+        '/health',
+        '/webhook',
+        '/send',
+        '/privacy-policy',
+        '/terms-of-service',
+        '/data-deletion',
+      ],
+    });
+
+    const health = await fetch(`${url}/health`);
+    assert.equal(health.status, 200);
+    assert.deepEqual(await health.json(), { status: 'ok' });
+
+    const webhook = await fetch(`${url}/webhook?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=789`);
+    assert.equal(webhook.status, 200);
+    assert.equal(await webhook.text(), '789');
+
+    const privacy = await fetch(`${url}/privacy-policy`);
+    assert.equal(privacy.status, 200);
+    assert.match(await privacy.text(), /Privacy Policy/);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 test('POST /send: surfaces Meta API errors without leaking the access token', async () => {
   const t = await setup({
     failWith: { status: 400, error: { message: 'Recipient phone number not in allowed list', code: 131030 } },
