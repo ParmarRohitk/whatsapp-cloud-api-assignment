@@ -196,3 +196,16 @@ Runs 10 tests with Node's built-in runner against a mock Graph API: webhook hand
 - Phone numbers are masked in logs; request bodies are size-limited.
 
 **Testing approach.** Two layers: (1) the automated suite verifies all logic against a mock Graph API, and (2) the live steps above verify the real Meta setup end to end with `npm run verify`, `npm run send`, and the webhook round trip.
+
+## About the author
+
+Parmar Rohit K: Full Stack Developer and Team Leader, based in Surat, Gujarat, India.
+
+I have 3+ years of experience building and shipping web products. I worked as a Team Leader at JBCodeApp (since December 2025) and previously worked there as a full stack developer (June 2023 to September 2025). I also take on freelance projects and do graphic design.
+
+Tech stack: React, Next.js, Node.js, Laravel, WordPress/Elementor, MySQL, MongoDB, PostgreSQL and n8n for AI automation.
+
+### Links
+
+Portfolio: [rohit.prkdesign.site](https://rohit.prkdesign.site/)
+Linkedin: [parmarrohitk](https://www.linkedin.com/in/parmar-rohit-k-2b747721b/)
